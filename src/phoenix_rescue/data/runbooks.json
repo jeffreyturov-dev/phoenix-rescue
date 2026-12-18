@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "runbooks": [
+    {
+      "id": "mcp-unknown-tool",
+      "title": "The requested MCP tool is not registered",
+      "summary": "Refresh the advertised tool list instead of repeating a call to an absent tool.",
+      "category": "mcp-protocol",
+      "priority": 100,
+      "confidence": 0.98,
+      "tool_patterns": [],
+      "error_patterns": [
+        "(?:unknown|unrecognized) tool",
+        "tool ['\"]?[^'\"]+['\"]? (?:was )?not found",
+        "no tool (?:named|registered)"
+      ],
+      "diagnosis": "The upstream server rejected the tool name. The name may be misspelled, stale, namespaced differently, or unavailable in the current session.",
+      "next_steps": [
+        "Call tools/list again and select the exact currently advertised name.",
+        "If the tool is expected but absent, inspect the upstream server configuration and initialization result.",
+        "Only issue a new call after the tool name and current input schema have been confirmed."
+      ],
+      "verification": [
+        "Confirm that the selected name appears in a fresh tools/list response.",
+        "Use a read-only or synthetic call first when the recovered tool can mutate state."
+      ],
+      "stop_conditions": [
+        "Stop if the tool is absent after refresh; do not guess similarly named mutating tools."
+      ],
+      "retry_safe": false,
+      "retry_reason": "Repeating the same unknown-tool request cannot fix registration; a corrected call is required.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    },
+    {
+      "id": "schema-missing-required",
+      "title": "A required tool argument is missing",
+      "summary": "Compare the supplied arguments with the current input schema and supply the required field.",
+      "category": "schema-validation",
+      "priority": 90,
+      "confidence": 0.96,
+      "tool_patterns": [],
+      "error_patterns": [
+        "(?:missing|required).{0,80}(?:argument|parameter|property|field)",
+        "field required",
+        "is a required property"
+      ],
+      "diagnosis": "The upstream validation reports an incomplete argument object. The current schema, not a remembered schema, is the source of truth.",
+      "next_steps": [
+        "Retrieve the tool's current inputSchema with tools/list.",
+        "Identify the exact required property named by the validator and add a value of the declared type.",
+        "Leave unrelated arguments unchanged and submit a corrected call deliberately."
+      ],
+      "verification": [
+        "Validate the corrected arguments against the freshly retrieved inputSchema.",
+        "Confirm the returned result actually contains the expected resource or state, not merely a successful transport response."
+      ],
+      "stop_conditions": [
+        "Stop if the required value is unknown or sensitive; ask the operator instead of inventing it."
+      ],
+      "retry_safe": false,
+      "retry_reason": "An identical call is invalid; only a reviewed call with corrected arguments should be sent.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    },
+    {
+      "id": "schema-unknown-field",
+      "title": "The tool rejected an unknown or obsolete field",
+      "summary": "Refresh the schema and remove or map fields that the current version does not accept.",
+      "category": "schema-drift",
+      "priority": 89,
+      "confidence": 0.94,
+      "tool_patterns": [],
+      "error_patterns": [
+        "(?:unknown|unexpected|unrecognized) (?:argument|parameter|property|field)",
+        "additional propert(?:y|ies).{0,80}(?:not allowed|forbidden)",
+        "no longer accepted"
+      ],
+      "diagnosis": "The arguments contain a field rejected by the current upstream schema, consistent with a stale client assumption or schema drift.",
+      "next_steps": [
+        "Refresh tools/list and compare each submitted property with the current inputSchema.",
+        "Remove the rejected property or map its value only when the schema documents an equivalent destination.",
+        "Preserve required fields and avoid silently dropping business-critical data."
+      ],
+      "verification": [
+        "Check that the corrected argument object satisfies the current schema.",
+        "Read back the affected resource when a mutation was requested to verify that no intended data was lost."
+      ],
+      "stop_conditions": [
+        "Stop if no documented target field preserves the rejected value's meaning."
+      ],
+      "retry_safe": false,
+      "retry_reason": "The same arguments will fail again; an argument-mapping review is required before a new call.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    },
+    {
+      "id": "schema-invalid-type",
+      "title": "A tool argument has an invalid type",
+      "summary": "Use the current JSON Schema types instead of guessing string coercions.",
+      "category": "schema-validation",
+      "priority": 80,
+      "confidence": 0.93,
+      "tool_patterns": [],
+      "error_patterns": [
+        "invalid type",
+        "expected (?:string|number|integer|boolean|array|object)",
+        "input should be a valid (?:string|number|integer|boolean|array|object)",
+        "wrong type"
+      ],
+      "diagnosis": "The validator received a JSON value whose type differs from the advertised input schema.",
+      "next_steps": [
+        "Inspect the named property and its type in a fresh tools/list response.",
+        "Replace the value with the declared JSON type without changing unrelated values.",
+        "For ambiguous coercions such as booleans, identifiers, dates, or money, ask for confirmation rather than guessing."
+      ],
+      "verification": [
+        "Validate the complete corrected argument object against the current schema.",
+        "Verify the returned resource or state after any mutation."
+      ],
+      "stop_conditions": [
+        "Stop if converting the value could change its business meaning."
+      ],
+      "retry_safe": false,
+      "retry_reason": "A blind retry preserves the type error; only a reviewed corrected call is appropriate.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    },
+    {
+      "id": "upstream-auth-permission",
+      "title": "Authentication or permission must be repaired outside the tool call",
+      "summary": "Do not expose credentials to the agent; repair identity or permissions in the operator channel.",
+      "category": "access-control",
+      "priority": 95,
+      "confidence": 0.95,
+      "tool_patterns": [],
+      "error_patterns": [
+        "\\b401\\b",
+        "\\b403\\b",
+        "unauthorized",
+        "unauthenticated",
+        "invalid (?:api[_ -]?key|token|credentials)",
+        "authentication (?:failed|required)",
+        "expired (?:token|credentials)",
+        "permission denied",
+        "forbidden"
+      ],
+      "diagnosis": "The upstream rejected the caller's identity or permissions. Repeating the operation with the same credentials and scope is not a repair.",
+      "next_steps": [
+        "Keep tokens, passwords, and cookies out of prompts, tool arguments, and diagnostic reports.",
+        "Ask the operator to verify credential validity, upstream identity, and required permissions in a secure channel.",
+        "After access is repaired, reconnect if required and retry only after checking whether the original call had side effects."
+      ],
+      "verification": [
+        "Use a documented read-only endpoint or tool to confirm the repaired identity and scope.",
+        "Check external state before repeating any mutating operation interrupted by the failure."
+      ],
+      "stop_conditions": [
+        "Stop immediately if credentials appeared in an error; arrange redaction and rotation through the operator.",
+        "Do not attempt privilege escalation or alternate credentials without explicit authorization."
+      ],
+      "retry_safe": false,
+      "retry_reason": "Access must be repaired first, and mutating-call outcomes must be checked before any retry.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    },
+    {
+      "id": "upstream-rate-limit",
+      "title": "The upstream applied a rate or quota limit",
+      "summary": "Honor upstream backoff metadata and avoid an immediate duplicate request.",
+      "category": "upstream-capacity",
+      "priority": 85,
+      "confidence": 0.97,
+      "tool_patterns": [],
+      "error_patterns": [
+        "\\b429\\b",
+        "rate[ -]?limit",
+        "too many requests",
+        "quota exceeded",
+        "retry-after"
+      ],
+      "diagnosis": "The upstream reports throttling or exhausted quota. Immediate retries can extend the limit and duplicate ambiguous mutations.",
+      "next_steps": [
+        "Honor a numeric Retry-After value or documented upstream backoff policy when available.",
+        "Confirm that the operation is read-only, idempotent, or protected by an idempotency key before scheduling another attempt.",
+        "Reduce request concurrency and inspect quota or billing state if throttling persists."
+      ],
+      "verification": [
+        "Check upstream quota and request headers in a protected operator channel.",
+        "After waiting, use a read-only health or status operation before repeating a mutation."
+      ],
+      "stop_conditions": [
+        "Stop when the quota is exhausted rather than temporarily throttled.",
+        "Stop if the original request may have committed despite the error."
+      ],
+      "retry_safe": false,
+      "retry_reason": "Phoenix Rescue never retries automatically; a later attempt requires backoff and idempotency evidence.",
+      "evidence": "Matcher and guidance contract exercised by synthetic MCP fixtures; no live external service is claimed."
+    }
+  ]
+}

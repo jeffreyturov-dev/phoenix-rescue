@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0",
+  "fixtures": [
+    {
+      "id": "unknown-tool-protocol-error",
+      "runbook": "mcp-unknown-tool",
+      "tool": "invalid_tool_name",
+      "error": "Unknown tool: invalid_tool_name",
+      "should_match": true
+    },
+    {
+      "id": "unknown-tool-missing-registration",
+      "runbook": "mcp-unknown-tool",
+      "tool": "legacySearch",
+      "error": "Tool 'legacySearch' was not found in the active server",
+      "should_match": true
+    },
+    {
+      "id": "unknown-tool-negative",
+      "runbook": "mcp-unknown-tool",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    },
+    {
+      "id": "missing-required-validator",
+      "runbook": "schema-missing-required",
+      "tool": "create_note",
+      "error": "Missing required property 'title' in arguments",
+      "should_match": true
+    },
+    {
+      "id": "missing-required-pydantic",
+      "runbook": "schema-missing-required",
+      "tool": "create_note",
+      "error": "title\n  Field required",
+      "should_match": true
+    },
+    {
+      "id": "missing-required-negative",
+      "runbook": "schema-missing-required",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    },
+    {
+      "id": "unknown-field-additional-property",
+      "runbook": "schema-unknown-field",
+      "tool": "create_note",
+      "error": "Additional property 'legacy_body' is not allowed",
+      "should_match": true
+    },
+    {
+      "id": "unknown-field-renamed-property",
+      "runbook": "schema-unknown-field",
+      "tool": "create_note",
+      "error": "Field body is no longer accepted; inspect the current schema",
+      "should_match": true
+    },
+    {
+      "id": "unknown-field-negative",
+      "runbook": "schema-unknown-field",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    },
+    {
+      "id": "invalid-type-expected-string",
+      "runbook": "schema-invalid-type",
+      "tool": "create_note",
+      "error": "title: expected string, received integer",
+      "should_match": true
+    },
+    {
+      "id": "invalid-type-pydantic",
+      "runbook": "schema-invalid-type",
+      "tool": "create_note",
+      "error": "Input should be a valid boolean for notify",
+      "should_match": true
+    },
+    {
+      "id": "invalid-type-negative",
+      "runbook": "schema-invalid-type",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    },
+    {
+      "id": "auth-expired-token",
+      "runbook": "upstream-auth-permission",
+      "tool": "list_notes",
+      "error": "HTTP 401: authentication failed because the token expired",
+      "should_match": true
+    },
+    {
+      "id": "auth-insufficient-scope",
+      "runbook": "upstream-auth-permission",
+      "tool": "create_note",
+      "error": "HTTP 403 Forbidden: permission denied for notes:write",
+      "should_match": true
+    },
+    {
+      "id": "auth-negative",
+      "runbook": "upstream-auth-permission",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    },
+    {
+      "id": "rate-limit-http-429",
+      "runbook": "upstream-rate-limit",
+      "tool": "list_notes",
+      "error": "HTTP 429 Too Many Requests; Retry-After: 30",
+      "should_match": true
+    },
+    {
+      "id": "rate-limit-quota",
+      "runbook": "upstream-rate-limit",
+      "tool": "list_notes",
+      "error": "Monthly quota exceeded for this synthetic upstream",
+      "should_match": true
+    },
+    {
+      "id": "rate-limit-negative",
+      "runbook": "upstream-rate-limit",
+      "tool": "find_record",
+      "error": "The requested record does not exist in the synthetic workspace",
+      "should_match": false
+    }
+  ]
+}

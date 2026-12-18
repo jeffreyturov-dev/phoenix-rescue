@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "phoenix-rescue"
+version = "0.1.0"
+description = "Local-first, fixture-tested recovery runbooks for MCP tool failures"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Adaga Solutions" }]
+keywords = ["mcp", "agents", "recovery", "runbooks", "reliability"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = []
+
+[project.scripts]
+phoenix-rescue = "phoenix_rescue.cli:entrypoint"
+
+[project.urls]
+Homepage = "https://github.com/jeffreyturov-dev/phoenix-rescue"
+Repository = "https://github.com/jeffreyturov-dev/phoenix-rescue"
+Issues = "https://github.com/jeffreyturov-dev/phoenix-rescue/issues"
+
+[dependency-groups]
+dev = [
+  "build>=1.2",
+  "detect-secrets>=1.5",
+  "mcp>=1.0",
+  "mypy>=1.15",
+  "pytest>=8.0",
+  "pytest-cov>=6.0",
+  "ruff>=0.9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/phoenix_rescue"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+"tests/test_redaction.py" = ["S105"]
+"examples/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["phoenix_rescue"]
+
+[tool.coverage.run]
+source = ["phoenix_rescue"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
